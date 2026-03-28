@@ -1,0 +1,179 @@
+/* ── Dashboard Layout ─────────────────────────────────────── */
+
+.dashboard {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.dashboard__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.dashboard__header h1 {
+  font-size: 24px;
+  margin: 0;
+  letter-spacing: -0.5px;
+}
+
+.dashboard__controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dashboard__label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.dashboard__label select {
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-h);
+  font-size: 14px;
+}
+
+/* ── Buttons ──────────────────────────────────────────────── */
+
+.btn {
+  padding: 8px 20px;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.btn:hover {
+  opacity: 0.85;
+}
+
+.btn--start {
+  background: #22c55e;
+  color: #fff;
+}
+
+.btn--stop {
+  background: #ef4444;
+  color: #fff;
+}
+
+/* ── Stats Bar ────────────────────────────────────────────── */
+
+.dashboard__stats {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.stat {
+  flex: 1;
+  padding: 16px;
+  border-radius: 10px;
+  text-align: center;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.stat__count {
+  display: block;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.stat__label {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text);
+}
+
+.stat--moving .stat__count {
+  color: #22c55e;
+}
+.stat--idle .stat__count {
+  color: #eab308;
+}
+.stat--offline .stat__count {
+  color: #ef4444;
+}
+.stat--total .stat__count {
+  color: var(--text-h);
+}
+
+/* ── Vehicle Grid ─────────────────────────────────────────── */
+
+.vehicle-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+/* ── Vehicle Card ─────────────────────────────────────────── */
+
+.vehicle-card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  background: var(--bg);
+  transition: box-shadow 0.2s;
+}
+
+.vehicle-card:hover {
+  box-shadow:
+    rgba(0, 0, 0, 0.08) 0 4px 12px,
+    rgba(0, 0, 0, 0.04) 0 2px 4px;
+}
+
+.vehicle-card__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.vehicle-card__name {
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--text-h);
+}
+
+.vehicle-card__status {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 3px 8px;
+  border-radius: 20px;
+  color: #fff;
+}
+
+.vehicle-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vehicle-card__row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+}
+
+.vehicle-card__label {
+  color: var(--text);
+}
