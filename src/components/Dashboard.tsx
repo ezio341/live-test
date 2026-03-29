@@ -54,7 +54,7 @@ function Dashboard() {
   );
   const [isTracking, setIsTracking] = useState(false);
 
-  const handleCountChange = (count) => {
+  const handleCountChange = (count: number) => {
     setVehicleCount(count);
     setVehicles(generateMockVehicles(count));
     setIsTracking(false);

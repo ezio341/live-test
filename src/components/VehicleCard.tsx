@@ -1,3 +1,9 @@
+import type { Vehicle } from "../data/mockVehicles";
+
+interface VehicleCardProps {
+  vehicle: Vehicle;
+}
+
 /**
  * VehicleCard — displays a single vehicle's tracking info.
  *
@@ -6,15 +12,15 @@
  *     even when this specific vehicle's data hasn't changed.
  *     Optimize it so it only re-renders when its own data actually changes.
  */
-function VehicleCard({ vehicle }) {
+function VehicleCard({ vehicle }: VehicleCardProps) {
   // Uncomment the line below to observe unnecessary re-renders:
   // console.log(`Rendering VehicleCard: ${vehicle.id}`);
 
-  const statusColor = {
+  const statusColor: Record<Vehicle["status"], string> = {
     moving: "#22c55e",
     idle: "#eab308",
     offline: "#ef4444",
-  }[vehicle.status];
+  };
 
   return (
     <div className="vehicle-card">
@@ -22,17 +28,13 @@ function VehicleCard({ vehicle }) {
         <span className="vehicle-card__name">{vehicle.name}</span>
         <span
           className="vehicle-card__status"
-          style={{ backgroundColor: statusColor }}
+          style={{ backgroundColor: statusColor[vehicle.status] }}
         >
           {vehicle.status}
         </span>
       </div>
 
       <div className="vehicle-card__body">
-        <div className="vehicle-card__row">
-          <span className="vehicle-card__label">Name</span>
-          <span>{vehicle.name}</span>
-        </div>
         <div className="vehicle-card__row">
           <span className="vehicle-card__label">Driver</span>
           <span>{vehicle.driverName}</span>

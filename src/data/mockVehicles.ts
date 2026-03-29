@@ -8,7 +8,36 @@
  * The interviewee decides how to store, merge, and render the data.
  */
 
-const STATUSES = ["moving", "idle", "offline"];
+export interface Vehicle {
+  id: string;
+  name: string;
+  driverName: string;
+  lat: number;
+  lng: number;
+  speed: number;
+  heading: number;
+  status: "moving" | "idle" | "offline";
+  battery: number;
+  lastUpdated: number;
+}
+
+export interface VehicleSocket {
+  /** Register a callback to receive update messages. */
+  onMessage(callback: (updatedVehicles: Vehicle[]) => void): void;
+  /** Start emitting updates at the configured interval. */
+  connect(): void;
+  /** Stop emitting updates. */
+  disconnect(): void;
+}
+
+export interface VehicleSocketOptions {
+  /** How often to emit updates in ms (default: 1000) */
+  intervalMs?: number;
+  /** How many vehicles change per tick (default: 5) */
+  batchSize?: number;
+}
+
+const STATUSES: Vehicle["status"][] = ["moving", "idle", "offline"];
 
 const VEHICLE_NAMES = [
   "Truck Alpha",
@@ -23,24 +52,24 @@ const VEHICLE_NAMES = [
   "Car Juliet",
 ];
 
-function generateVehicle(id) {
+function generateVehicle(id: number): Vehicle {
   return {
     id: `vehicle-${String(id).padStart(4, "0")}`,
-    name: id < VEHICLE_NAMES.length ? VEHICLE_NAMES[id] : `Vehicle ${id + 1}`,
+    name: id < VEHICLE_NAMES.length ? VEHICLE_NAMES[id]! : `Vehicle ${id + 1}`,
     driverName: `Driver ${id + 1}`,
     lat: -6.2 + Math.random() * 0.1,
     lng: 106.8 + Math.random() * 0.1,
     speed: Math.floor(Math.random() * 80),
     heading: Math.floor(Math.random() * 360),
-    status: STATUSES[Math.floor(Math.random() * STATUSES.length)],
+    status: STATUSES[Math.floor(Math.random() * STATUSES.length)]!,
     battery: Math.floor(50 + Math.random() * 50),
     lastUpdated: Date.now(),
   };
 }
 
-function simulateVehicleUpdate(vehicle) {
+function simulateVehicleUpdate(vehicle: Vehicle): Vehicle {
   const statusRoll = Math.random();
-  let newStatus = vehicle.status;
+  let newStatus: Vehicle["status"] = vehicle.status;
   if (statusRoll < 0.05) newStatus = "offline";
   else if (statusRoll < 0.15) newStatus = "idle";
   else newStatus = "moving";
@@ -61,11 +90,8 @@ function simulateVehicleUpdate(vehicle) {
 /**
  * Returns the initial fleet snapshot — an array of vehicle objects.
  * Think of this as the response from `GET /api/vehicles`.
- *
- * @param {number} count - Number of vehicles (default: 10)
- * @returns {object[]} Array of vehicle objects
  */
-export function generateMockVehicles(count = 10) {
+export function generateMockVehicles(count = 10): Vehicle[] {
   return Array.from({ length: count }, (_, i) => generateVehicle(i));
 }
 
@@ -82,30 +108,20 @@ export function generateMockVehicles(count = 10) {
  * The array only contains vehicles whose data changed — like a real delta update
  * from a tracking server. Each vehicle object has the same shape as the initial
  * data and includes the vehicle `id` so you can match it to your state.
- *
- * @param {object[]} initialVehicles - The initial fleet array
- * @param {object}   options
- * @param {number}   options.intervalMs  - How often to emit (default: 1000)
- * @param {number}   options.batchSize   - How many vehicles change per tick (default: 5)
  */
 export function createVehicleSocket(
-  initialVehicles,
-  { intervalMs = 1000, batchSize = 5 } = {},
-) {
+  initialVehicles: Vehicle[],
+  { intervalMs = 1000, batchSize = 5 }: VehicleSocketOptions = {},
+): VehicleSocket {
   let vehicles = [...initialVehicles];
-  let intervalId = null;
-  let listener = null;
+  let intervalId: ReturnType<typeof setInterval> | null = null;
+  let listener: ((updatedVehicles: Vehicle[]) => void) | null = null;
 
   return {
-    /**
-     * Register a callback to receive update messages.
-     * @param {(updatedVehicles: object[]) => void} callback
-     */
     onMessage(callback) {
       listener = callback;
     },
 
-    /** Start emitting updates at the configured interval. */
     connect() {
       if (intervalId) return;
       intervalId = setInterval(() => {
@@ -126,7 +142,6 @@ export function createVehicleSocket(
       }, intervalMs);
     },
 
-    /** Stop emitting updates. */
     disconnect() {
       if (intervalId) {
         clearInterval(intervalId);

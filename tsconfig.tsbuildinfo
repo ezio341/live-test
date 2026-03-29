@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/components/dashboard.tsx","./src/components/vehiclecard.tsx","./src/components/vehiclelist.tsx","./src/data/mockvehicles.ts","./vite-env.d.ts"],"version":"6.0.2"}
