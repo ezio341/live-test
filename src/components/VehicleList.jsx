@@ -5,7 +5,7 @@ import VehicleCard from "./VehicleCard";
  *
  * ⚠️  CANDIDATE TODO (Part 2):
  *     When rendering hundreds or thousands of cards, the browser will struggle.
- *     Consider virtualization / windowing so only visible cards are in the DOM.
+ *     Consider how to optimize so only affected cards re-render.
  */
 function VehicleList({ vehicles }) {
   return (

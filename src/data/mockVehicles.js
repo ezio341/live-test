@@ -1,8 +1,11 @@
 /**
- * Mock vehicle tracking data.
- * Each vehicle has a position (lat/lng), speed, status, and metadata.
+ * Mock vehicle tracking data & socket-like simulator.
  *
- * Use this data as the initial state for your realtime tracking simulation.
+ * This module simulates a realtime tracking backend.
+ * - `generateMockVehicles()` returns the initial fleet snapshot (like a REST fetch).
+ * - `createVehicleSocket()` returns a fake socket that emits batch updates.
+ *
+ * The interviewee decides how to store, merge, and render the data.
  */
 
 const STATUSES = ["moving", "idle", "offline"];
@@ -35,22 +38,7 @@ function generateVehicle(id) {
   };
 }
 
-/**
- * Generate an array of mock vehicles.
- * @param {number} count - Number of vehicles to generate (default: 10)
- */
-export function generateMockVehicles(count = 10) {
-  return Array.from({ length: count }, (_, i) => generateVehicle(i));
-}
-
-/**
- * Simulate a realtime update for a single vehicle.
- * Returns a new vehicle object with slightly changed position, speed, and status.
- *
- * @param {object} vehicle - The vehicle to update
- * @returns {object} Updated vehicle
- */
-export function simulateVehicleUpdate(vehicle) {
+function simulateVehicleUpdate(vehicle) {
   const statusRoll = Math.random();
   let newStatus = vehicle.status;
   if (statusRoll < 0.05) newStatus = "offline";
@@ -62,7 +50,8 @@ export function simulateVehicleUpdate(vehicle) {
     lat: vehicle.lat + (Math.random() - 0.5) * 0.002,
     lng: vehicle.lng + (Math.random() - 0.5) * 0.002,
     speed: newStatus === "moving" ? Math.floor(Math.random() * 80) + 10 : 0,
-    heading: (vehicle.heading + Math.floor(Math.random() * 30 - 15) + 360) % 360,
+    heading:
+      (vehicle.heading + Math.floor(Math.random() * 30 - 15) + 360) % 360,
     status: newStatus,
     battery: Math.max(0, vehicle.battery - Math.random() * 0.5),
     lastUpdated: Date.now(),
@@ -70,15 +59,79 @@ export function simulateVehicleUpdate(vehicle) {
 }
 
 /**
- * HELPER: Pick N random vehicles from the list and return updated copies.
- * Useful for simulating a batch update from a websocket message.
+ * Returns the initial fleet snapshot — an array of vehicle objects.
+ * Think of this as the response from `GET /api/vehicles`.
  *
- * @param {object[]} vehicles - Full vehicle list
- * @param {number} batchSize - How many vehicles to update per tick
- * @returns {object[]} Array of updated vehicles (only the changed ones)
+ * @param {number} count - Number of vehicles (default: 10)
+ * @returns {object[]} Array of vehicle objects
  */
-export function simulateBatchUpdate(vehicles, batchSize = 5) {
-  const shuffled = [...vehicles].sort(() => Math.random() - 0.5);
-  const toUpdate = shuffled.slice(0, Math.min(batchSize, vehicles.length));
-  return toUpdate.map(simulateVehicleUpdate);
+export function generateMockVehicles(count = 10) {
+  return Array.from({ length: count }, (_, i) => generateVehicle(i));
+}
+
+/**
+ * Creates a fake WebSocket-like connection that emits vehicle updates.
+ *
+ * Usage:
+ *   const socket = createVehicleSocket(initialVehicles);
+ *   socket.onMessage((updatedVehicles) => { ... });
+ *   socket.connect();     // starts emitting updates
+ *   socket.disconnect();  // stops emitting
+ *
+ * Each "message" is an array of updated vehicle objects (a subset of the fleet).
+ * The array only contains vehicles whose data changed — like a real delta update
+ * from a tracking server. Each vehicle object has the same shape as the initial
+ * data and includes the vehicle `id` so you can match it to your state.
+ *
+ * @param {object[]} initialVehicles - The initial fleet array
+ * @param {object}   options
+ * @param {number}   options.intervalMs  - How often to emit (default: 1000)
+ * @param {number}   options.batchSize   - How many vehicles change per tick (default: 5)
+ */
+export function createVehicleSocket(
+  initialVehicles,
+  { intervalMs = 1000, batchSize = 5 } = {},
+) {
+  let vehicles = [...initialVehicles];
+  let intervalId = null;
+  let listener = null;
+
+  return {
+    /**
+     * Register a callback to receive update messages.
+     * @param {(updatedVehicles: object[]) => void} callback
+     */
+    onMessage(callback) {
+      listener = callback;
+    },
+
+    /** Start emitting updates at the configured interval. */
+    connect() {
+      if (intervalId) return;
+      intervalId = setInterval(() => {
+        const shuffled = [...vehicles].sort(() => Math.random() - 0.5);
+        const toUpdate = shuffled.slice(
+          0,
+          Math.min(batchSize, vehicles.length),
+        );
+        const updated = toUpdate.map(simulateVehicleUpdate);
+
+        // Keep internal state in sync so future updates build on the latest data
+        updated.forEach((uv) => {
+          const idx = vehicles.findIndex((v) => v.id === uv.id);
+          if (idx !== -1) vehicles[idx] = uv;
+        });
+
+        if (listener) listener(updated);
+      }, intervalMs);
+    },
+
+    /** Stop emitting updates. */
+    disconnect() {
+      if (intervalId) {
+        clearInterval(intervalId);
+        intervalId = null;
+      }
+    },
+  };
 }

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { generateMockVehicles } from "../data/mockVehicles";
+import { generateMockVehicles, createVehicleSocket } from "../data/mockVehicles";
 import VehicleList from "./VehicleList";
 
 /**
@@ -10,19 +10,24 @@ import VehicleList from "./VehicleList";
  * ─────────────────────────────────────────────────────────────
  *  PART 1 — Realtime Simulation
  * ─────────────────────────────────────────────────────────────
- *  TODO: Wire up the "Start Tracking" button so that vehicle
- *  data updates in realtime (e.g. every 1–2 seconds).
+ *  TODO: Use the `createVehicleSocket` to subscribe to realtime
+ *  vehicle updates and reflect them in the UI.
  *
- *  Helpers you can use:
- *    • simulateBatchUpdate(vehicles, batchSize)
- *    • simulateVehicleUpdate(vehicle)
- *  Both are exported from `../data/mockVehicles`.
+ *  `createVehicleSocket(initialVehicles, options?)` returns a
+ *  socket-like object with:
+ *    • socket.onMessage(callback)  — receive an array of updated vehicles
+ *    • socket.connect()            — start receiving updates
+ *    • socket.disconnect()         — stop receiving updates
+ *
+ *  Each message contains only the vehicles that changed (a delta),
+ *  not the full fleet. You need to merge these into your state.
  *
  *  Requirements:
- *    1. Clicking "Start Tracking" begins the simulation.
- *    2. Clicking "Stop Tracking" pauses it.
- *    3. Each tick, a batch of vehicles should receive new data
- *       and the UI should reflect the changes immediately.
+ *    1. Clicking "Start Tracking" connects the socket.
+ *    2. Clicking "Stop Tracking" disconnects it.
+ *    3. Each incoming message should update the UI immediately.
+ *    4. The stats bar (Moving / Idle / Offline) should stay in sync.
+ *    5. Clean up properly when switching fleet size or unmounting.
  *
  * ─────────────────────────────────────────────────────────────
  *  PART 2 — Rendering Optimization
@@ -31,10 +36,12 @@ import VehicleList from "./VehicleList";
  *  to 500 or 1 000 vehicles. You will notice the UI becomes
  *  sluggish. Apply optimizations so the dashboard stays smooth:
  *
- *    a) Prevent unnecessary re-renders of VehicleCard components
+ *    a) Choose a data structure for your vehicle state that makes
+ *       merging delta updates efficient. Consider how your choice
+ *       affects object reference stability for memoization.
+ *
+ *    b) Prevent unnecessary re-renders of VehicleCard components
  *       whose data hasn't changed in a given tick.
- *    b) (Bonus) Virtualise the list so only visible cards are
- *       rendered in the DOM.
  * ─────────────────────────────────────────────────────────────
  */
 
@@ -51,16 +58,16 @@ function Dashboard() {
     setVehicleCount(count);
     setVehicles(generateMockVehicles(count));
     setIsTracking(false);
-    // NOTE: if you have a running interval/timer, remember to clear it here.
+    // NOTE: remember to disconnect any active socket here.
   };
 
   const handleStartTracking = () => {
-    // TODO (Part 1): Start the realtime simulation
+    // TODO (Part 1): Create & connect the socket, merge incoming updates into state
     setIsTracking(true);
   };
 
   const handleStopTracking = () => {
-    // TODO (Part 1): Stop the realtime simulation
+    // TODO (Part 1): Disconnect the socket
     setIsTracking(false);
   };
 
@@ -73,7 +80,7 @@ function Dashboard() {
     <div className="dashboard">
       {/* ── Header ──────────────────────────────────────────── */}
       <header className="dashboard__header">
-        <h1>🛰️ Realtime Fleet Tracker</h1>
+        <h1>Realtime Fleet Tracker</h1>
 
         <div className="dashboard__controls">
           <label className="dashboard__label">
@@ -93,11 +100,11 @@ function Dashboard() {
 
           {!isTracking ? (
             <button className="btn btn--start" onClick={handleStartTracking}>
-              ▶ Start Tracking
+              Start Tracking
             </button>
           ) : (
             <button className="btn btn--stop" onClick={handleStopTracking}>
-              ⏹ Stop Tracking
+              Stop Tracking
             </button>
           )}
         </div>

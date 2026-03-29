@@ -30,6 +30,10 @@ function VehicleCard({ vehicle }) {
 
       <div className="vehicle-card__body">
         <div className="vehicle-card__row">
+          <span className="vehicle-card__label">Name</span>
+          <span>{vehicle.name}</span>
+        </div>
+        <div className="vehicle-card__row">
           <span className="vehicle-card__label">Driver</span>
           <span>{vehicle.driverName}</span>
         </div>
